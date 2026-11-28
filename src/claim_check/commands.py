@@ -364,6 +364,17 @@ def masked(segs, i):
     return any(seg.op_after not in ("&&", "") for seg in segs[i:])
 
 
+# Builtins that print nothing when they work.
+QUIET = {"cd", "pushd", "popd", "export", "unset", "set", "shopt", "source", ".", "alias", "umask", "ulimit",
+         "true", ":"}
+
+
+def _printed_before(segs, i):
+    """True when a command before segment i wrote to the shared output, not into i's pipe or a file."""
+    return any(seg.words and seg.words[0] not in QUIET and seg.op_after != "|" and not seg.writes
+               for seg in segs[:i])
+
+
 def outcome(segs, i, exit_code, output):
     """('pass'|'fail'|'empty'|'unknown', summary) for segment i of a command that exited with exit_code.
 
@@ -379,7 +390,12 @@ def outcome(segs, i, exit_code, output):
             return "pass", _first(PASS_MARKERS, output) if len(checks) == 1 else None
         return "fail", (_first(FAIL_MARKERS, output) if len(checks) == 1 else None) or f"exit code {exit_code}"
     if len(checks) == 1:
-        kind, summary = _verdict(output)
+        if _printed_before(segs, i):
+            # The output starts with what earlier commands printed; a runner prints its summary last.
+            lines = _summary_lines(output)
+            kind, summary = _verdict(lines[-1] if lines else "")
+        else:
+            kind, summary = _verdict(output)
     else:
         # Several checks share the output. Their summary lines come in order: the first check gets the
         # first summary line, the last check the last one.

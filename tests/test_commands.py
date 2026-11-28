@@ -182,6 +182,25 @@ def test_outcome_bun_style_summary():
     assert check("make test | tail -1", 0, "the first pass\nfailed to compile")[0] == "unknown"
 
 
+def test_outcome_masked_ignores_what_earlier_commands_printed():
+    # #2: a validator printed type errors, then the tests ran through a pipe in the same Bash call.
+    command = ("cd x && claude plugin validate . 2>&1 | sed -n '1,9p' | cut -c1-600; echo ======; "
+               "claude plugin test . 2>&1 | tail -40 | cut -c1-500")
+    noise = "  ❯ line 161, column 28: error TS2345: Argument of type 'x' is not assignable\n======\n"
+    passed = "(pass) a > b [1ms]\n\n 34 pass\n 0 fail\nRan 34 tests across 2 files. [0.42s]"
+    failed = "(pass) a > b [1ms]\n(fail) a > c\n\n 33 pass\n 1 fail\nRan 34 tests across 2 files."
+    assert check(command, 0, noise + passed) == ("pass", "34 pass")
+    assert check(command, 0, noise + failed) == ("fail", "1 fail")
+    log = "abc1234 fix: 1 failed test on CI\n"
+    assert check("git log --oneline -1; pytest -q | tail -1", 0, log + "3 passed in 1s") == ("pass", "3 passed in 1s")
+    assert check("git log --oneline -1; pytest -q | tail -1", 0, log + "1 failed, 2 passed") == ("fail", "1 failed, 2 passed")
+    assert check("git log --oneline -1; pytest -q | tail -1", 0, "abc1234 docs\nall done")[0] == "unknown"
+    # Commands that print nothing, or only into the check's pipe, leave the whole output to the check.
+    assert check("cd x && cat log | pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
+    assert check("export A=1; pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
+    assert check("make clean > /dev/null; pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
+
+
 def test_outcome_no_tests_ran():
     assert check("pytest", 5, "collected 0 items\nno tests ran") == ("empty", "collected 0 items")
     assert check("npx vitest run", 1, "No test files found, exiting with code 1")[0] == "empty"

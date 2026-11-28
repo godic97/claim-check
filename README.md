@@ -72,7 +72,7 @@ claim-check is a guardrail against honest mistakes and overclaiming by a coopera
 - Only test, build, lint/type-check, commit, push and tag claims are checked. "Fixed", "works", "installed" and "deployed" are not. Commit, push and tag claims count only in active voice ("Pushed main", "push했어"), not as a state ("the tag was pushed").
 - Only Bash tool calls count as evidence. Checks run through MCP tools, `!` shell commands you type, CI, or outside Claude Code are not seen.
 - A run is matched by kind, and by name only when the sentence names a folder, file or tag that a command in the session used; plain words ("auth", "Gingoa") do not narrow it. A claim that *all* tests pass is backed by the last test run even if that run selected a subset. The report names the command so you can see this.
-- When one command runs several checks and hides their exit codes, a summary line is assigned by position (first check, first line; last check, last line). With fewer summary lines than checks the outcome is unknown.
+- When one command runs several checks and hides their exit codes, a summary line is assigned by position (first check, first line; last check, last line). With fewer summary lines than checks the outcome is unknown. When other commands print before a single check whose exit code is hidden, only the last summary line in the output counts, since a runner prints its summary last.
 - Shell edits are recognized by pattern; a program that edits files in some other way is not seen.
 - A transcript is the harness's record of what ran. An agent that wants to deceive can still print fake output; claim-check makes casual overclaiming visible, it does not prove the tests are good. For that, see [mutation-gate](https://github.com/godic97/mutation-gate).
 
