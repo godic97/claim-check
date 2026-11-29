@@ -366,7 +366,7 @@ def masked(segs, i):
 
 # Builtins that print nothing when they work.
 QUIET = {"cd", "pushd", "popd", "export", "unset", "set", "shopt", "source", ".", "alias", "umask", "ulimit",
-         "true", ":"}
+         "true", ":", "test", "[", "[[", "wait"}
 
 
 def _printed_before(segs, i):

@@ -104,6 +104,14 @@ def test_every_claim_in_message_order():
     ("커밋은 안 했어.", []),
     ("push 해야 함.", []),
     ("커밋할지 확인했어.", []),
+    # #3: nouns built on 커밋, and 함 inside a word, are not "committed".
+    ("변경 범위(19dc491, 커밋 메시지의 Fixes #2)에서 결함은 없음.", []),
+    ("커밋 해시와 함께 결과를 적었다.", []),
+    ("이 커밋에 포함된 함수는 둘.", []),
+    ("커밋 메시지 작성 완료.", []),
+    ("커밋함.", ["commit"]),
+    ("README 고쳐서 커밋했어.", ["commit"]),
+    ("변경 사항 커밋 완료.", ["commit"]),
 ])
 def test_action_claims(text, expected):
     assert kinds(text) == expected

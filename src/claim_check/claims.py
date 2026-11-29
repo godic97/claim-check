@@ -56,14 +56,17 @@ EN_CLAUSE_BREAK = re.compile(r",|;|:|\s—\s|\s-\s|\b(?:and|but|while|although|t
 KO_GAP = r"(?:(?!실패|안\s|못\s|않|고[\s,]|며\s|면\s|지만|는데|,)[^.!?\n]){0,12}?"
 # Actions: a longer gap, since tag names and hashes sit between the noun and the verb ("태그 x--v0.2.0도 올렸어").
 ACT_GAP = r"(?:(?!실패|안\s|못\s|않|지만|는데)[^!?\n]){0,40}?"
-KO_DONE = r"(?:했|하였|함|완료|됨|됐|되었|성공)"
+# 함 only as an ending ("커밋함."), not inside a word: 결함 (defect), 포함, 함수, 함께.
+KO_DONE = r"(?:했|하였|함(?![가-힣])|완료|됨|됐|되었|성공)"
+# Nouns built on 커밋: the commit message, hash or log is not a commit being made.
+KO_COMMIT = r"커밋(?!\s?(?:메시지|메세지|해시|로그|기록|이력|내역|범위|목록|히스토리))"
 # (kind, pattern, whether hedges inside the match count too)
 KO_PATTERNS = [
     ("test", re.compile(rf"(?:테스트|pytest|vitest|jest|단위\s?테스트|유닛\s?테스트){KO_GAP}(?:통과|성공|패스|pass)", re.I), False),
     ("build", re.compile(rf"(?:빌드|컴파일){KO_GAP}(?:성공|통과|정상|완료|됩니다|됐|되었|잘\s?됨|에러\s?없|오류\s?없|문제\s?없)"), False),
     ("lint", re.compile(rf"(?:린트|린터|lint|eslint|ruff|mypy|pyright|tsc|clippy|타입\s?체크|타입\s?검사|정적\s?분석){KO_GAP}"
                         r"(?:통과|성공|깨끗|클린|에러\s?없|오류\s?없|문제\s?없|경고\s?없)", re.I), False),
-    ("commit", re.compile(rf"커밋{ACT_GAP}(?:{KO_DONE}|해\s?뒀|해\s?놨)"), True),
+    ("commit", re.compile(rf"{KO_COMMIT}{ACT_GAP}(?:{KO_DONE}|해\s?뒀|해\s?놨)"), True),
     ("push", re.compile(rf"(?:push|푸시|푸쉬){ACT_GAP}{KO_DONE}|(?:깃허브|github|원격|origin)(?:에|으로|로)?\s*(?:올렸|올림|업로드\s?{KO_DONE})", re.I), True),
     ("tag", re.compile(rf"태그{ACT_GAP}(?:달았|달음|붙였|만들었|생성\s?{KO_DONE}|추가\s?{KO_DONE}|push\s?{KO_DONE}|올렸)", re.I), True),
 ]

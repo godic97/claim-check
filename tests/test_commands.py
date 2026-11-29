@@ -199,6 +199,9 @@ def test_outcome_masked_ignores_what_earlier_commands_printed():
     assert check("cd x && cat log | pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
     assert check("export A=1; pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
     assert check("make clean > /dev/null; pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
+    # #3: test, [ and wait print nothing either.
+    assert check("[ -d tests ] && wait; pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
+    assert check("test -f x; pytest -q | tail -3", 0, "FAILED t.py::a\n3 passed")[0] == "fail"
 
 
 def test_outcome_no_tests_ran():
